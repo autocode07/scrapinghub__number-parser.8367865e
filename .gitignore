@@ -1,0 +1,20 @@
+# Python
+*.py[cod]
+/build/
+/dist/
+*.egg-info/
+*.egg
+__pycache__/
+# Mac OS
+*.DS_Store
+
+# IDE
+/.idea/
+.vscode/settings.json
+
+.mypy_cache/
+.cache/
+.tox/
+.pytest_cache/
+.coverage
+coverage.xml
