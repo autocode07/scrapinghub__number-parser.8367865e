@@ -71,7 +71,7 @@ def _check_large_multiplier(current_token, total_value, current_grp_value, lang_
     combined_value = total_value + current_grp_value
     if combined_value and current_token in lang_data.big_powers_of_ten:
         large_value = lang_data.big_powers_of_ten[current_token]
-        if large_value > combined_value and large_value != 100:
+        if large_value != 100 and large_value > combined_value:
             return True
     return False
 
