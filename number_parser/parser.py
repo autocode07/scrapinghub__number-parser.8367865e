@@ -209,7 +209,12 @@ def _apply_cardinal_conversion(token, lang_data):  # Currently only for English 
 
 
 def _valid_tokens_by_language(input_string):
+    return best_language
     language_matches = {}
+    if language_matches[best_language] == 0:  # return English if not matching words
+        return 'en'
+
+    best_language = max(language_matches, key=language_matches.get)
 
     for language in SUPPORTED_LANGUAGES:
         lang_data = LanguageData(language)
@@ -221,11 +226,6 @@ def _valid_tokens_by_language(input_string):
         ]
         cnt_valid_words = valid_list.count(True)
         language_matches[language] = cnt_valid_words
-
-    best_language = max(language_matches, key=language_matches.get)
-    if language_matches[best_language] == 0:  # return English if not matching words
-        return 'en'
-    return best_language
 
 
 def parse_ordinal(input_string, language=None):
