@@ -194,9 +194,6 @@ def _apply_cardinal_conversion(token, lang_data):  # Currently only for English 
     CARDINAL_DIRECT_NUMBERS = {'first': 'one', 'second': 'two', 'third': 'three', 'fifth': 'five', 'eighth': 'eight',
                                'ninth': 'nine', 'twelfth': 'twelve'}
 
-    for word, number in CARDINAL_DIRECT_NUMBERS.items():
-        token = token.replace(word, number)
-
     token_cardinal_form_1 = re.sub(r'ieth$', 'y', token)
     if _is_cardinal_token(token_cardinal_form_1, lang_data) is not None:
         return token_cardinal_form_1
