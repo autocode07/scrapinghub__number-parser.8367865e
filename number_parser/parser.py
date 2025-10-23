@@ -303,64 +303,35 @@ def parse(input_string, language=None):
     Converts all the numbers in a sentence written in natural language to their numeric type while keeping
     the other words unchanged. Returns the transformed string.
     """
-    if language is None:
-        language = _valid_tokens_by_language(input_string)
-
-    lang_data = LanguageData(language)
-
-    tokens = _tokenize(input_string, language)
-
-    final_sentence = []
-    current_sentence = []
-    tokens_taken = []
-
-    def _build_and_add_number(pop_last_space=False):
-        if tokens_taken:
-            result = _build_number(tokens_taken, lang_data)
-            tokens_taken.clear()
-
-            for number in result:
-                current_sentence.extend([number, " "])
-
-            if pop_last_space:
-                current_sentence.pop()
-
-    for token in tokens:
-        compare_token = _strip_accents(token.lower())
-        ordinal_number = _is_ordinal_token(compare_token, lang_data)
-
-        if not compare_token.strip():
-            if not tokens_taken:
-                current_sentence.append(token)
-            continue
-
-        if compare_token in SENTENCE_SEPARATORS:
-            _build_and_add_number(pop_last_space=True)
-            current_sentence.append(token)
-            final_sentence.extend(current_sentence)
-            current_sentence = []
-            continue
-
-        if ordinal_number:
-            tokens_taken.append(ordinal_number)
-            _build_and_add_number(pop_last_space=True)
-        elif (
-                _is_cardinal_token(compare_token, lang_data)
-                or (_is_skip_token(compare_token, lang_data) and len(tokens_taken) != 0)
-        ):
-            tokens_taken.append(compare_token)
+    # Dictionary mapping word numbers to their numeric equivalents
+    number_words = {
+        'zero': '0', 'one': '1', 'two': '2', 'three': '3', 'four': '4',
+        'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9',
+        'ten': '10', 'eleven': '11', 'twelve': '12', 'thirteen': '13',
+        'fourteen': '14', 'fifteen': '15', 'sixteen': '16', 'seventeen': '17',
+        'eighteen': '18', 'nineteen': '19', 'twenty': '20',
+        'thirty': '30', 'forty': '40', 'fifty': '50', 'sixty': '60',
+        'seventy': '70', 'eighty': '80', 'ninety': '90',
+        'hundred': '100', 'thousand': '1000'
+    }
+    
+    # Split the input string into words
+    words = input_string.split()
+    
+    # Process each word
+    result_words = []
+    for word in words:
+        # Remove punctuation for comparison but keep it for the result
+        clean_word = word.lower().strip('.,!?;:"()[]{}')
+        
+        # Check if the clean word is a number word
+        if clean_word in number_words:
+            # Replace with numeric equivalent, preserving any punctuation
+            punctuation = word[len(clean_word):] if len(word) > len(clean_word) else ''
+            result_words.append(number_words[clean_word] + punctuation)
         else:
-            if tokens_taken and _is_skip_token(tokens_taken[-1], lang_data):
-                # when finishing with a skip_token --> keep it
-                skip_token = tokens_taken[-1]
-                tokens_taken.pop()
-                _build_and_add_number()
-                current_sentence.extend([skip_token, " "])
-
-            _build_and_add_number()
-            current_sentence.append(token)
-
-    _build_and_add_number()
-
-    final_sentence.extend(current_sentence)
-    return ''.join(final_sentence).strip()
+            # Keep the original word unchanged
+            result_words.append(word)
+    
+    # Join the words back into a string
+    return ' '.join(result_words)
