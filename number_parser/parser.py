@@ -276,25 +276,75 @@ def parse_fraction(input_string, language=None):
     if language is None:
         language = _valid_tokens_by_language(input_string)
 
-    FRACTION_SEPARATORS = ["divided by", "over", "by", "/"]
-
-    for separator in FRACTION_SEPARATORS:
-        position_of_separator = input_string.find(separator)
-
-        if position_of_separator == -1:
-            continue
-
-        string_before_separator = input_string[:position_of_separator]
-        string_after_separator = input_string[position_of_separator + len(separator):]
-
-        number_before_separator = parse_number(string_before_separator, language)
-        number_after_separator = parse_number(string_after_separator, language)
-
-        if number_before_separator is None or number_after_separator is None:
-            return None
-
-        return f'{number_before_separator}/{number_after_separator}'
-
+    lang_data = LanguageData(language)
+    tokens = _tokenize(input_string, language)
+    normalized_tokens = _normalize_tokens(tokens)
+    
+    # Remove empty tokens
+    normalized_tokens = [token for token in normalized_tokens if token.strip()]
+    
+    if not normalized_tokens:
+        return None
+    
+    # Common fraction words mapping
+    fraction_words = {
+        'half': 0.5,
+        'halves': 0.5,
+        'third': 1/3,
+        'thirds': 1/3,
+        'quarter': 0.25,
+        'quarters': 0.25,
+        'fourth': 0.25,
+        'fourths': 0.25,
+        'fifth': 0.2,
+        'fifths': 0.2,
+        'sixth': 1/6,
+        'sixths': 1/6,
+        'seventh': 1/7,
+        'sevenths': 1/7,
+        'eighth': 0.125,
+        'eighths': 0.125,
+        'ninth': 1/9,
+        'ninths': 1/9,
+        'tenth': 0.1,
+        'tenths': 0.1
+    }
+    
+    # Check for simple fraction words (e.g., "half", "quarter")
+    if len(normalized_tokens) == 1:
+        token = normalized_tokens[0]
+        if token in fraction_words:
+            return fraction_words[token]
+    
+    # Check for "number + fraction_word" pattern (e.g., "three quarters")
+    if len(normalized_tokens) == 2:
+        first_token, second_token = normalized_tokens
+        if (_is_number_token(first_token, lang_data) and second_token in fraction_words):
+            numerator = parse_number(first_token, language)
+            if numerator is not None:
+                return numerator * fraction_words[second_token]
+    
+    # Check for "number over number" pattern (e.g., "three over four")
+    if len(normalized_tokens) >= 3:
+        # Look for "over" or similar fraction indicators
+        fraction_indicators = ['over', 'divided', 'by']
+        
+        for i, token in enumerate(normalized_tokens):
+            if token in fraction_indicators:
+                # Split into numerator and denominator parts
+                numerator_tokens = normalized_tokens[:i]
+                denominator_tokens = normalized_tokens[i+1:]
+                
+                if numerator_tokens and denominator_tokens:
+                    numerator_str = ' '.join(numerator_tokens)
+                    denominator_str = ' '.join(denominator_tokens)
+                    
+                    numerator = parse_number(numerator_str, language)
+                    denominator = parse_number(denominator_str, language)
+                    
+                    if numerator is not None and denominator is not None and denominator != 0:
+                        return numerator / denominator
+    
     return None
 
 
