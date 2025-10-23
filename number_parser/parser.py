@@ -78,65 +78,76 @@ def _check_large_multiplier(current_token, total_value, current_grp_value, lang_
 
 def _build_number(token_list, lang_data):
     """Incrementaly builds a number from the list of tokens."""
-    total_value = 0
+    if not token_list:
+        return []
+    
+    built_numbers = []
     current_grp_value = 0
+    total_value = 0
     previous_token = None
     previous_power_of_10 = None
-    value_list = []
-    used_skip_tokens = []
-
+    
     for token in token_list:
+        # Skip empty tokens
         if not token.strip():
             continue
-        if token in lang_data.skip_tokens:
-            used_skip_tokens.append(token)
+            
+        # Skip tokens that are not numbers and not skip tokens
+        if not _is_cardinal_token(token, lang_data) and not _is_skip_token(token, lang_data):
             continue
-
-        is_large_multiplier = _check_large_multiplier(token, total_value, current_grp_value, lang_data)
-        if is_large_multiplier:
-            combined_value = total_value + current_grp_value
-            total_value = combined_value * lang_data.big_powers_of_ten[token]
-            previous_token = token
+            
+        # Skip skip tokens
+        if _is_skip_token(token, lang_data):
+            continue
+            
+        # Check if this token can continue building the current number
+        if not _check_validity(token, previous_token, previous_power_of_10, total_value, current_grp_value, lang_data):
+            # Save the current number if we have one
+            if total_value > 0 or current_grp_value > 0:
+                built_numbers.append(str(total_value + current_grp_value))
+            
+            # Start a new number
             current_grp_value = 0
-            used_skip_tokens = []
-            previous_power_of_10 = lang_data.big_powers_of_ten[token]
-            continue
-
-        valid = _check_validity(token, previous_token, previous_power_of_10, total_value, current_grp_value, lang_data)
-        if not valid:
-            total_value += current_grp_value
-            value_list.append(str(total_value))
             total_value = 0
-            current_grp_value = 0
-            for skip_token in used_skip_tokens:
-                value_list.append(skip_token)
+            previous_token = None
             previous_power_of_10 = None
-
-        if token in lang_data.unit_and_direct_numbers:
-            current_grp_value += lang_data.unit_and_direct_numbers[token]
-
-        elif token in lang_data.tens:
-            current_grp_value += lang_data.tens[token]
-
-        elif token in lang_data.hundreds:
-            current_grp_value += lang_data.hundreds[token]
-
-        elif token in lang_data.big_powers_of_ten:
+        
+        # Process the current token
+        if token in lang_data.big_powers_of_ten:
             power_of_ten = lang_data.big_powers_of_ten[token]
-            if current_grp_value == 0:
-                current_grp_value = 1
-
-            current_grp_value *= power_of_ten
-            if power_of_ten > lang_data.maximum_group_value:
-                total_value += current_grp_value
+            
+            # Check if this is a large multiplier
+            if _check_large_multiplier(token, total_value, current_grp_value, lang_data):
+                # Multiply the entire accumulated value
+                combined_value = total_value + current_grp_value
+                total_value = combined_value * power_of_ten
                 current_grp_value = 0
-                previous_power_of_10 = power_of_ten
-
+            else:
+                # Add current group to total and multiply by power of ten
+                if current_grp_value == 0:
+                    current_grp_value = 1  # implicit "one" before power of ten
+                total_value += current_grp_value * power_of_ten
+                current_grp_value = 0
+            
+            previous_power_of_10 = power_of_ten
+            
+        elif token in lang_data.hundreds:
+            # Multiply current group value by hundred
+            if current_grp_value == 0:
+                current_grp_value = 1  # implicit "one" before hundred
+            current_grp_value *= lang_data.hundreds[token]
+            
+        else:
+            # Regular number (units, direct numbers, tens)
+            current_grp_value += lang_data.all_numbers[token]
+        
         previous_token = token
-        used_skip_tokens = []
-    total_value += current_grp_value
-    value_list.append(str(total_value))
-    return value_list
+    
+    # Add the final number if we have one
+    if total_value > 0 or current_grp_value > 0:
+        built_numbers.append(str(total_value + current_grp_value))
+    
+    return built_numbers
 
 
 def _tokenize(input_string, language):
