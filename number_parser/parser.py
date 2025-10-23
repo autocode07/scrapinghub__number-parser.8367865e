@@ -234,9 +234,7 @@ def parse_ordinal(input_string, language=None):
         language = _valid_tokens_by_language(input_string)
 
     lang_data = LanguageData(language)
-    tokens = _tokenize(input_string, language)
     normalized_tokens = _normalize_tokens(tokens)
-    processed_tokens = [_apply_cardinal_conversion(token, lang_data) for token in normalized_tokens]
     output_string = ' '.join(processed_tokens)
     return parse_number(output_string, language)
 
