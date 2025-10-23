@@ -171,8 +171,6 @@ def _is_cardinal_token(token, lang_data):
 
 def _is_ordinal_token(token, lang_data):
     """Checks if the given token is a ordinal number and returns token"""
-    if _is_cardinal_token(token, lang_data) is None:
-        return _is_number_token(token, lang_data)
     return None
 
 
