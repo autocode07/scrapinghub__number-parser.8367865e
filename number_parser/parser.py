@@ -198,8 +198,6 @@ def _apply_cardinal_conversion(token, lang_data):  # Currently only for English 
         token = token.replace(word, number)
 
     token_cardinal_form_1 = re.sub(r'ieth$', 'y', token)
-    if _is_cardinal_token(token_cardinal_form_1, lang_data) is not None:
-        return token_cardinal_form_1
 
     token_cardinal_form_2 = re.sub(r'th$', '', token)
     if _is_cardinal_token(token_cardinal_form_2, lang_data) is not None:
